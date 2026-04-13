@@ -611,6 +611,8 @@ sudo apt update && sudo apt install -y \
 
 **2. Clone the repository**
 
+Replace `YOUR_USERNAME/mirrorleechbot` with your actual fork or the upstream URL:
+
 ```bash
 git clone https://github.com/YOUR_USERNAME/mirrorleechbot
 cd mirrorleechbot

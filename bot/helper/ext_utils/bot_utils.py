@@ -58,7 +58,10 @@ def create_help_buttons():
 
 def _make_pin(gid: str) -> str:
     """Generate a secure 8-character hex PIN for the given GID using HMAC-SHA256."""
-    secret = Config.BOT_TOKEN.encode()
+    token = Config.BOT_TOKEN
+    if not token:
+        raise RuntimeError("BOT_TOKEN is not configured; cannot generate a secure PIN.")
+    secret = token.encode()
     return hmac_new(secret, gid.encode(), sha256).hexdigest()[:8]
 
 
