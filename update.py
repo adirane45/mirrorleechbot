@@ -83,6 +83,15 @@ UPSTREAM_REPO = config_file.get("UPSTREAM_REPO", "").strip()
 
 UPSTREAM_BRANCH = config_file.get("UPSTREAM_BRANCH", "").strip() or "master"
 
+GIT_AUTHOR_EMAIL = (
+    config_file.get("GIT_AUTHOR_EMAIL", "").strip()
+    or getenv("GIT_AUTHOR_EMAIL", "bot@mirrorleechbot.local")
+)
+GIT_AUTHOR_NAME = (
+    config_file.get("GIT_AUTHOR_NAME", "").strip()
+    or getenv("GIT_AUTHOR_NAME", "mirrorleechbot")
+)
+
 if UPSTREAM_REPO:
     if path.exists(".git"):
         srun(["rm", "-rf", ".git"])
@@ -90,8 +99,8 @@ if UPSTREAM_REPO:
     update = srun(
         [
             f"git init -q \
-                     && git config --global user.email e.anastayyar@gmail.com \
-                     && git config --global user.name mltb \
+                     && git config --global user.email {GIT_AUTHOR_EMAIL} \
+                     && git config --global user.name {GIT_AUTHOR_NAME} \
                      && git add . \
                      && git commit -sm update -q \
                      && git remote add origin {UPSTREAM_REPO} \

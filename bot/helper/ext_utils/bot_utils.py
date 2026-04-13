@@ -1,3 +1,5 @@
+from hashlib import sha256
+from hmac import new as hmac_new
 from httpx import AsyncClient
 from asyncio.subprocess import PIPE
 from functools import partial, wraps
@@ -54,9 +56,15 @@ def create_help_buttons():
     _build_command_usage(CLONE_HELP_DICT, "clone")
 
 
+def _make_pin(gid: str) -> str:
+    """Generate a secure 8-character hex PIN for the given GID using HMAC-SHA256."""
+    secret = Config.BOT_TOKEN.encode()
+    return hmac_new(secret, gid.encode(), sha256).hexdigest()[:8]
+
+
 def bt_selection_buttons(id_):
     gid = id_[:12] if len(id_) > 25 else id_
-    pin = "".join([n for n in id_ if n.isdigit()][:4])
+    pin = _make_pin(id_)
     buttons = ButtonMaker()
     if Config.WEB_PINCODE:
         buttons.url_button("Select Files", f"{Config.BASE_URL}/app/files?gid={id_}")

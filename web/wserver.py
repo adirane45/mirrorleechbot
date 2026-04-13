@@ -5,7 +5,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
+from hashlib import sha256
+from hmac import new as hmac_new, compare_digest
+from importlib import import_module
 from logging import getLogger, FileHandler, StreamHandler, INFO, basicConfig, WARNING
+from os import getenv
 from asyncio import sleep
 from sabnzbdapi import SabnzbdClient
 from aioaria2 import Aria2HttpClient
@@ -17,6 +21,25 @@ from web.nodes import extract_file_ids, make_tree
 
 getLogger("httpx").setLevel(WARNING)
 getLogger("aiohttp").setLevel(WARNING)
+
+
+def _get_bot_token() -> str:
+    """Read BOT_TOKEN from config module or environment variable."""
+    try:
+        settings = import_module("config")
+        token = getattr(settings, "BOT_TOKEN", "")
+        if isinstance(token, str):
+            return token.strip()
+    except ModuleNotFoundError:
+        pass
+    return getenv("BOT_TOKEN", "")
+
+
+def _make_pin(gid: str) -> str:
+    """Generate a secure 8-character hex PIN for the given GID using HMAC-SHA256."""
+    secret = _get_bot_token().encode()
+    return hmac_new(secret, gid.encode(), sha256).hexdigest()[:8]
+
 
 aria2 = None
 qbittorrent = None
@@ -119,8 +142,8 @@ async def handle_torrent(request: Request):
             }
         )
 
-    code = "".join([nbr for nbr in gid if nbr.isdigit()][:4])
-    if code != pin:
+    code = _make_pin(gid)
+    if not compare_digest(code, pin):
         return JSONResponse(
             {
                 "files": [],

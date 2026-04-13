@@ -588,6 +588,130 @@ sudo ip6tables-save | sudo tee /etc/iptables/rules.v6
 ------
 
 </details>
+
+<details>
+  <summary><h3>Bare-Metal / VPS Deployment (without Docker)</h3></summary>
+
+This section describes how to run the bot directly on a VPS or local machine using a Python virtual environment — no Docker required.
+
+**Prerequisites**
+
+- Ubuntu 22.04+ (or any Debian-based distro)
+- Python 3.11+
+- `git`, `aria2`, `qbittorrent-nox`, `ffmpeg`, `p7zip-full`, `rclone`
+
+**1. Install system dependencies**
+
+```bash
+sudo apt update && sudo apt install -y \
+    python3 python3-pip python3-venv \
+    git aria2 qbittorrent-nox sabnzbdplus \
+    ffmpeg p7zip-full rclone unzip curl
+```
+
+**2. Clone the repository**
+
+```bash
+git clone https://github.com/YOUR_USERNAME/mirrorleechbot
+cd mirrorleechbot
+```
+
+**3. Create and activate a virtual environment**
+
+```bash
+python3 -m venv mltbenv
+source mltbenv/bin/activate
+```
+
+**4. Install Python dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**5. Create your configuration file**
+
+```bash
+cp config_sample.py config.py
+nano config.py   # fill in at least BOT_TOKEN, OWNER_ID, TELEGRAM_API, TELEGRAM_HASH
+```
+
+**6. (Optional) Set git author info for the update mechanism**
+
+Add the following to `config.py` to override the default git commit identity used when `UPSTREAM_REPO` is set:
+
+```python
+GIT_AUTHOR_EMAIL = "you@example.com"
+GIT_AUTHOR_NAME  = "your-name"
+```
+
+Or export them as environment variables before running:
+
+```bash
+export GIT_AUTHOR_EMAIL="you@example.com"
+export GIT_AUTHOR_NAME="your-name"
+```
+
+**7. Run the bot**
+
+```bash
+bash start.sh
+```
+
+`start.sh` activates the venv, runs `update.py` (applies any upstream patches if `UPSTREAM_REPO` is set), then starts the bot.
+
+**8. Keep the bot running with `screen` or `systemd`**
+
+*With `screen`:*
+
+```bash
+screen -S mirrorleechbot bash start.sh
+# Detach: Ctrl+A then D
+# Reattach: screen -r mirrorleechbot
+```
+
+*With `systemd` (recommended for production):*
+
+Create `/etc/systemd/system/mirrorleechbot.service`:
+
+```ini
+[Unit]
+Description=Mirror Leech Telegram Bot
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/path/to/mirrorleechbot
+ExecStart=/path/to/mirrorleechbot/mltbenv/bin/python3 -m bot
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then enable and start:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable mirrorleechbot
+sudo systemctl start mirrorleechbot
+sudo journalctl -u mirrorleechbot -f   # follow logs
+```
+
+**9. Open required ports**
+
+If you set `BASE_URL` for the torrent file-selector web UI, open `BASE_URL_PORT` (default `80`) in your firewall:
+
+```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 8080/tcp  # RCLONE_SERVE_PORT
+```
+
+------
+
+</details>
 </details>
 
 <details>

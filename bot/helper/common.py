@@ -3,6 +3,7 @@ from aiofiles import open as aiopen
 from asyncio import sleep, gather
 from os import walk, path as ospath
 from secrets import token_urlsafe
+from shutil import disk_usage
 from aioshutil import move, rmtree
 from pyrogram.enums import ChatAction
 from re import sub, I, findall
@@ -28,6 +29,7 @@ from ..core.config_manager import Config
 from ..core.telegram_manager import TgClient
 from .ext_utils.bot_utils import new_task, sync_to_async, get_size_bytes
 from .ext_utils.bulk_links import extract_bulk_links
+from .ext_utils.status_utils import get_readable_file_size
 from .mirror_leech_utils.gdrive_utils.list import GoogleDriveList
 from .mirror_leech_utils.rclone_utils.list import RcloneList
 from .mirror_leech_utils.status_utils.sevenz_status import SevenZStatus
@@ -538,6 +540,15 @@ class TaskConfig:
                 msg = (await get_tg_link_message(self.thumb))[0]
                 self.thumb = (
                     await create_thumb(msg) if msg.photo or msg.document else ""
+                )
+
+        if self.size > 0:
+            free = disk_usage(DOWNLOAD_DIR).free
+            if self.size >= free:
+                raise ValueError(
+                    f"Not enough disk space!\n"
+                    f"Required: <b>{get_readable_file_size(self.size)}</b>\n"
+                    f"Available: <b>{get_readable_file_size(free)}</b>"
                 )
 
     async def get_tag(self, text: list):
